@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Капибара vs Гнилой Мандарин</title>
+
+    <!-- Мета-теги для сборки в APK / полноэкранного мобильного приложения -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#14171a">
+    <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%D0%9A%D0%B0%D0%BF%D0%B8%D0%B1%D0%B0%D1%80%D0%B0%20vs%20%D0%9C%D0%B0%D0%BD%D0%B4%D0%B0%D1%80%D0%B8%D0%BD%22%2C%22short_name%22%3A%22%D0%9A%D0%B0%D0%BF%D0%B8%D0%B1%D0%B0%D1%80%D0%B0%22%2C%22display%22%3A%22fullscreen%22%2C%22orientation%22%3A%22landscape%22%2C%22background_color%22%3A%22%2314171a%22%2C%22theme_color%22%3A%22%2314171a%22%7D">
+
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #14171a;
+            color: #f4f4f4;
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow: hidden;
+            padding: env(safe-area-inset-top, 8px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 8px);
+            touch-action: manipulation;
+        }
+
+        .game-shell {
+            position: relative;
+            width: 100%;
+            max-width: 920px;
+            aspect-ratio: 16 / 9;
+            background: #1e242b;
+            border: 4px solid #3c4652;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: auto;
+            cursor: pointer;
+        }
+
+        /* Верхняя панель HUD */
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 5;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .hud-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud-item {
+            background: rgba(20, 24, 28, 0.82);
+            border: 2px solid #48525e;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: clamp(8px, 1.3vw, 11px);
+            color: #e8ecef;
+        }
+
+        .hud-item.gold {
+            color: #ffd166;
+            border-color: #9e7b24;
+        }
+
+        .hud-item.orange {
+            color: #ff9f43;
+            border-color: #a35c1b;
+        }
+
+        .hud-actions {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .sound-btn {
+            background: rgba(26, 32, 38, 0.9);
+            color: #f4f4f4;
+            border: 2px solid #596573;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-family: inherit;
+            font-size: clamp(8px, 1.2vw, 10px);
+            cursor: pointer;
+            transition: transform 0.08s, border-color 0.15s;
+        }
+
+        .sound-btn:hover {
+            border-color: #ffd166;
+        }
+
+        .sound-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Панель способностей (удобно под большие пальцы) */
+        .abilities-bar {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        .ability-group {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .ability-btn {
+            background: rgba(24, 28, 34, 0.9);
+            border: 2px solid #ffd166;
+            border-radius: 12px;
+            padding: 12px 16px;
+            min-height: 50px;
+            min-width: 96px;
+            color: #fff;
+            font-family: inherit;
+            font-size: clamp(9px, 2vw, 11px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+            transition: transform 0.08s, opacity 0.15s;
+            touch-action: manipulation;
+        }
+
+        .ability-btn.jump-btn {
+            background: rgba(235, 122, 52, 0.92);
+            border-color: #ffe08a;
+            min-width: 112px;
+            min-height: 56px;
+            font-size: clamp(10px, 2.2vw, 12px);
+        }
+
+        .ability-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .ability-btn.cooldown {
+            opacity: 0.45;
+            border-color: #666;
+            cursor: default;
+        }
+
+        /* Оверлеи */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(16, 20, 24, 0.84);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            z-index: 10;
+            gap: 14px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .title {
+            font-size: clamp(14px, 2.8vw, 24px);
+            line-height: 1.45;
+            color: #ffd166;
+            text-shadow: 3px 3px 0 #7a3e00;
+        }
+
+        .subtitle {
+            font-size: clamp(8px, 1.3vw, 11px);
+            line-height: 1.7;
+            color: #cdd6df;
+            max-width: 560px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pixel-btn {
+            background: #eb7a34;
+            color: #fff;
+            border: 3px solid #ffd166;
+            border-radius: 8px;
+            padding: 12px 22px;
+            font-family: inherit;
+            font-size: clamp(9px, 1.4vw, 12px);
+            cursor: pointer;
+            box-shadow: 0 4px 0 #8a3c11;
+            transition: transform 0.08s, background 0.15s;
+        }
+
+        .pixel-btn:hover {
+            background: #ff8c42;
+        }
+
+        .pixel-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #8a3c11;
+        }
+
+        .pixel-btn.secondary {
+            background: #36414d;
+            border-color: #7c8c9e;
+            box-shadow: 0 4px 0 #1e252c;
+        }
+
+        .pixel-btn.secondary:hover {
+            background: #465363;
+        }
+
+        .diff-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            background: #28313b;
+            color: #b8c4d0;
+            border: 2px solid #4d5a68;
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: clamp(7px, 1.2vw, 9px);
+            cursor: pointer;
+            transition: transform 0.08s, border-color 0.15s;
+        }
+
+        .diff-btn.active {
+            background: #2f5e3e;
+            color: #eaffea;
+            border-color: #6ee794;
+        }
+
+        .diff-btn.hard.active {
+            background: #6e2828;
+            color: #ffe8e8;
+            border-color: #ff6b6b;
+        }
+
+        /* Окно гардероба */
+        .wardrobe-card {
+            background: rgba(26, 30, 36, 0.98);
+            border: 3px solid #5c6875;
+            border-radius: 10px;
+            padding: 14px 18px;
+            max-width: 760px;
+            width: 96%;
+            max-height: 92%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+            overflow-y: auto;
+        }
+
+        .wardrobe-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .preview-box {
+            width: 140px;
+            height: 112px;
+            background: #222930;
+            border: 3px solid #ffd166;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .preview-box canvas {
+            width: 124px;
+            height: 98px;
+            cursor: default;
+        }
+
+        .wardrobe-options {
+            flex: 1;
+            min-width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .opt-title {
+            font-size: 9px;
+            color: #ffd166;
+            margin-bottom: 6px;
+        }
+
+        .opt-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .chip-btn {
+            background: #303842;
+            color: #dde3ea;
+            border: 2px solid #525f6e;
+            border-radius: 5px;
+            padding: 5px 7px;
+            font-family: inherit;
+            font-size: 7px;
+            cursor: pointer;
+        }
+
+        .chip-btn.active {
+            background: #eb7a34;
+            color: #fff;
+            border-color: #ffd166;
+        }
+
+        .cutscene-skip {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            z-index: 8;
+        }
+
+        .cutscene-caption {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 18, 22, 0.88);
+            border: 2px solid #ffd166;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: clamp(8px, 1.3vw, 11px);
+            color: #fff;
+            max-width: 72%;
+            text-align: center;
+            line-height: 1.6;
+            z-index: 7;
+        }
+
+        .hint-bar {
+            margin-top: 8px;
+            font-size: 8px;
+            color: #8c98a4;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 4px;
+            }
+            .game-shell {
+                border-width: 2px;
+                border-radius: 8px;
+            }
+            .hud {
+                top: 6px;
+                left: 6px;
+                right: 6px;
+                gap: 4px;
+            }
+            .hud-group {
+                gap: 4px;
+            }
+            .hud-item, .sound-btn {
+                padding: 5px 7px;
+                font-size: 8px;
+            }
+            .abilities-bar {
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+                gap: 8px;
+            }
+            .ability-group {
+                gap: 8px;
+            }
+            .ability-btn {
+                padding: 12px 10px;
+                min-width: 78px;
+                min-height: 48px;
+                font-size: 8px;
+            }
+            .ability-btn.jump-btn {
+                min-width: 98px;
+                min-height: 54px;
+                font-size: 9px;
+            }
+            .wardrobe-card {
+                padding: 10px 12px;
+                gap: 8px;
+            }
+            .preview-box {
+                width: 108px;
+                height: 86px;
+            }
+            .preview-box canvas {
+                width: 96px;
+                height: 76px;
+            }
+            .chip-btn {
+                padding: 7px 9px;
+                font-size: 8px;
+            }
+            .hint-bar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-shell">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Верхний HUD -->
+        <div class="hud">
+            <div class="hud-group">
+                <div class="hud-item">ОЧКИ: <span id="scoreVal">0</span></div>
+                <div class="hud-item gold">МОНЕТЫ: <span id="coinsVal">0</span></div>
+                <div class="hud-item orange" id="bestHud">РЕК: <span id="bestVal">0</span></div>
+            </div>
+            <div class="hud-actions">
+                <button class="sound-btn" id="menuBtn">МЕНЮ</button>
+                <button class="sound-btn" id="soundToggle">ЗВУК: ВКЛ</button>
+            </div>
+        </div>
+
+        <!-- Способности в бою -->
+        <div class="abilities-bar hidden" id="abilitiesBar">
+            <div class="ability-group">
+                <button class="ability-btn" id="bananaBtn">🍌 КОЖУРА</button>
+                <button class="ability-btn" id="duckBtn">🦆 УТКА</button>
+            </div>
+            <div class="ability-group">
+                <button class="ability-btn jump-btn" id="jumpBtn">⬆ ПРЫЖОК</button>
+            </div>
+        </div>
+
+        <!-- Субтитры и кнопка пропуска кат-сцены -->
+        <div class="cutscene-caption hidden" id="cutsceneCaption"></div>
+        <button class="sound-btn cutscene-skip hidden" id="skipCutsceneBtn">ПРОПУСТИТЬ ▶</button>
+
+        <!-- Стартовый экран -->
+        <div class="overlay" id="startOverlay">
+            <div class="title">КАПИБАРА VS<br>ГНИЛОЙ МАНДАРИН</div>
+            <div class="subtitle">
+                Перепрыгивай ёлки (Пробел / Клик / Тап),<br>
+                кидай банановую кожуру (E) и взрывай ёлки уткой-гранатой (Q)!
+            </div>
+            <div class="diff-row" id="diffRow">
+                <button class="diff-btn" data-diff="easy">ЛЁГКИЙ</button>
+                <button class="diff-btn active" data-diff="normal">НОРМ</button>
+                <button class="diff-btn hard" data-diff="hard">ХАРДКОР</button>
+            </div>
+            <div class="btn-row">
+                <button class="pixel-btn" id="startBtn">ИГРАТЬ</button>
+                <button class="pixel-btn secondary" id="styleBtn">СКИНЫ (100)</button>
+                <button class="pixel-btn secondary" id="replayIntroBtn">СЮЖЕТ</button>
+            </div>
+        </div>
+
+        <!-- Экран проигрыша -->
+        <div class="overlay hidden" id="gameOverOverlay">
+            <div class="title">ПОЙМАН!</div>
+            <div class="subtitle" id="overStats">ОЧКИ: 0 | МОНЕТЫ: 0</div>
+            <div class="btn-row">
+                <button class="pixel-btn" id="restartBtn">ЗАНОВО</button>
+                <button class="pixel-btn secondary" id="overStyleBtn">СКИНЫ (100)</button>
+            </div>
+        </div>
+
+        <!-- Гардероб -->
+        <div class="overlay hidden" id="wardrobeOverlay">
+            <div class="wardrobe-card">
+                <div class="title" style="font-size: 13px;">ГАРДЕРОБ КАПИБАРЫ (100)</div>
+                <div class="wardrobe-layout">
+                    <div class="preview-box">
+                        <canvas id="previewCanvas" width="120" height="96"></canvas>
+                    </div>
+                    <div class="wardrobe-options">
+                        <div>
+                            <div class="opt-title">ШАПКИ (35)</div>
+                            <div class="opt-grid" id="hatsGrid"></div>
+                        </div>
+                        <div>
+                            <div class="opt-title">ШЕРСТЬ (35)</div>
+                            <div class="opt-grid" id="fursGrid"></div>
+                        </div>
+                        <div>
+                            <div class="opt-title">АКСЕССУАРЫ (30)</div>
+                            <div class="opt-grid" id="accsGrid"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button class="pixel-btn" id="closeWardrobeBtn" style="padding: 10px 20px;">ГОТОВО</button>
+                    <button class="pixel-btn secondary" id="resumeGameBtn" style="padding: 10px 18px; display: none;">В ИГРУ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hint-bar">
+        Управление: ПРОБЕЛ / ↑ / Клик — прыжок • E — кожура • Q — утка-граната • МЕНЮ — смена скина в любой момент
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // =========================================================================
+            // 1. ХОЛСТ, РАЗМЕРЫ И DOM-ЭЛЕМЕНТЫ
+            // =========================================================================
+            const canvas = document.getElementById("gameCanvas");
+            const ctx = canvas.getContext("2d");
+            const VW = 480;
+            const VH = 270;
+            canvas.width = VW * 2;
+            canvas.height = VH * 2;
+            ctx.scale(2, 2);
+
+            const previewCanvas = document.getElementById("previewCanvas");
+            const pCtx = previewCanvas.getContext("2d");
+
+            const scoreVal = document.getElementById("scoreVal");
+            const coinsVal = document.getElementById("coinsVal");
+            const bestVal = document.getElementById("bestVal");
+            const overStats = document.getElementById("overStats");
+
+            const startOverlay = document.getElementById("startOverlay");
+            const gameOverOverlay = document.getElementById("gameOverOverlay");
+            const wardrobeOverlay = document.getElementById("wardrobeOverlay");
+            const abilitiesBar = document.getElementById("abilitiesBar");
+            const cutsceneCaption = document.getElementById("cutsceneCaption");
+            const skipCutsceneBtn = document.getElementById("skipCutsceneBtn");
+
+            const startBtn = document.getElementById("startBtn");
+            const styleBtn = document.getElementById("styleBtn");
+            const replayIntroBtn = document.getElementById("replayIntroBtn");
+            const restartBtn = document.getElementById("restartBtn");
+            const overStyleBtn = document.getElementById("overStyleBtn");
+            const closeWardrobeBtn = document.getElementById("closeWardrobeBtn");
+            const resumeGameBtn = document.getElementById("resumeGameBtn");
+            const menuBtn = document.getElementById("menuBtn");
+            const soundToggle = document.getElementById("soundToggle");
+
+            const bananaBtn = document.getElementById("bananaBtn");
+            const duckBtn = document.getElementById("duckBtn");
+            const jumpBtn = document.getElementById("jumpBtn");
+
+            const hatsGrid = document.getElementById("hatsGrid");
+            const fursGrid = document.getElementById("fursGrid");
+            const accsGrid = document.getElementById("accsGrid");
+
+            // =========================================================================
+            // 2. ЗВУК (Web Audio API) И ВИБРАЦИЯ
+            // =========================================================================
+            let audioCtx = null;
+            let soundEnabled = true;
+
+            function initAudio() {
+                if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx && audioCtx.state === "suspended") {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            function tone(f1, f2, dur, type = "square", vol = 0.08) {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(f1, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), audioCtx.currentTime + dur);
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + dur);
+                } catch (e) {}
+            }
+
+            function sfxJump() { tone(260, 560, 0.12, "square", 0.06); }
+            function sfxCoin() { tone(880, 1320, 0.09, "triangle", 0.08); }
+            function sfxHit() { tone(180, 55, 0.22, "sawtooth", 0.1); }
+            function sfxSlip() { tone(700, 220, 0.18, "sine", 0.09); }
+            function sfxQuack() { tone(420, 190, 0.14, "sawtooth", 0.09); }
+
+            function vibrate(ms) {
+                if (navigator && navigator.vibrate) {
+                    try { navigator.vibrate(ms); } catch (e) {}
+                }
+            }
+
+            soundToggle.addEventListener("click", (e) => {
+                e.stopPropagation();
+                soundEnabled = !soundEnabled;
+                soundToggle.textContent = soundEnabled ? "ЗВУК: ВКЛ" : "ЗВУК: ВЫКЛ";
+            });
+
+            // =========================================================================
+            // 3. 100 СКИНОВ (35 ШАПОК + 35 РАСЦВЕТОК + 30 АКСЕССУАРОВ)
+            // =========================================================================
+            const HATS = [
+                { id: "none", label: "НЕТ" },
+                { id: "santa", label: "КОЛПАК" },
+                { id: "crown", label: "КОРОНА" },
+                { id: "tophat", label: "ЦИЛИНДР" },
+                { id: "cap_red", label: "КЕПКА КР." },
+                { id: "cap_blue", label: "КЕПКА СИН." },
+                { id: "beanie_org", label: "ШАПКА ОР." },
+                { id: "beanie_grn", label: "ШАПКА ЗЕЛ." },
+                { id: "viking", label: "ВИКИНГ" },
+                { id: "wizard", label: "МАГ" },
+                { id: "cowboy", label: "КОВБОЙ" },
+                { id: "halo", label: "НИМБ" },
+                { id: "horns", label: "РОЖКИ" },
+                { id: "leaf", label: "ЛИСТИК" },
+                { id: "flower", label: "ЦВЕТОК" },
+                { id: "headphones", label: "НАУШНИКИ" },
+                { id: "helmet", label: "ШЛЕМ" },
+                { id: "party", label: "ПРАЗДНИК" },
+                { id: "ninja", label: "НИНДЗЯ" },
+                { id: "antlers", label: "ОЛЕНЬ" },
+                { id: "ice_crown", label: "ЛЁД КОРОНА" },
+                { id: "hood", label: "КАПЮШОН" },
+                { id: "beret", label: "БЕРЕТ" },
+                { id: "fez", label: "ФЕСКА" },
+                { id: "ushanka", label: "УШАНКА" },
+                { id: "cat_ears", label: "КОТ УШКИ" },
+                { id: "cat_phones", label: "КОТ НАУШН." },
+                { id: "afro", label: "АФРО" },
+                { id: "chef", label: "ПОВАР" },
+                { id: "pirate", label: "ПИРАТ" },
+                { id: "tiara", label: "ТИАРА" },
+                { id: "hardhat", label: "КАСКА" },
+                { id: "antenna", label: "АНТЕННА" },
+                { id: "bow_hat", label: "БАНТИК" },
+                { id: "snowflake", label: "СНЕЖИНКА" }
+            ];
+
+            const FURS = [
+                { id: "classic", label: "БУРАЯ", body: "#9c6f44", light: "#b58554", dark: "#7a5430", leg: "#6e4d2e", legBack: "#543921", snout: "#825b36", nose: "#241911" },
+                { id: "snow", label: "СНЕГ", body: "#d8dce0", light: "#f2f4f7", dark: "#b0b6bd", leg: "#98a0a8", legBack: "#7d858e", snout: "#c2c7cc", nose: "#2b2b2b" },
+                { id: "gold", label: "ЗОЛОТО", body: "#d9a23b", light: "#f5c85b", dark: "#b07b20", leg: "#966517", legBack: "#754d0f", snout: "#bf8826", nose: "#33210a" },
+                { id: "charcoal", label: "УГОЛЬ", body: "#4a4a50", light: "#66666e", dark: "#343438", leg: "#2b2b30", legBack: "#1e1e22", snout: "#3c3c42", nose: "#111114" },
+                { id: "chocolate", label: "ШОКОЛАД", body: "#5c3824", light: "#7a4e36", dark: "#402617", leg: "#382012", legBack: "#26150b", snout: "#4c2d1c", nose: "#140b06" },
+                { id: "cinnamon", label: "КОРИЦА", body: "#b5693c", light: "#d48455", dark: "#8c4c27", leg: "#7a401f", legBack: "#592d14", snout: "#9c562e", nose: "#2b160a" },
+                { id: "sand", label: "ПЕСОК", body: "#d9c29c", light: "#f0dec0", dark: "#b59d77", leg: "#9e8762", legBack: "#7d6949", snout: "#c7af87", nose: "#382e1e" },
+                { id: "pink", label: "РОЗОВАЯ", body: "#d98ca4", light: "#f2aec2", dark: "#b0657c", leg: "#995268", legBack: "#783c4f", snout: "#c4768e", nose: "#3d1b25" },
+                { id: "mint", label: "МЯТА", body: "#6ab59b", light: "#8ed4bc", dark: "#4b8c76", leg: "#3f7864", legBack: "#2e594a", snout: "#599e86", nose: "#173028" },
+                { id: "sky", label: "НЕБО", body: "#6ba3d6", light: "#8ec2f0", dark: "#4c7fad", leg: "#3f6d96", legBack: "#2d5173", snout: "#598ec0", nose: "#162a3d" },
+                { id: "lavender", label: "ЛАВАНДА", body: "#9c82c9", light: "#bba4e3", dark: "#765fa1", leg: "#644f8c", legBack: "#4a396b", snout: "#876db5", nose: "#231936" },
+                { id: "crimson", label: "РУБИН", body: "#b84646", light: "#d66565", dark: "#8c2e2e", leg: "#782424", legBack: "#591919", snout: "#a13838", nose: "#2e0b0b" },
+                { id: "olive", label: "ОЛИВА", body: "#7d8c4f", light: "#9ead6d", dark: "#5c6936", leg: "#4d592b", legBack: "#38421e", snout: "#6b7a41", nose: "#1f2410" },
+                { id: "cyan", label: "БИРЮЗА", body: "#3aa3ad", light: "#5cc4ce", dark: "#277b82", leg: "#1f686e", legBack: "#144b4f", snout: "#308f99", nose: "#0b2c30" },
+                { id: "sunset", label: "ЗАКАТ", body: "#d66b47", light: "#f28e6b", dark: "#a84c2d", leg: "#913e22", legBack: "#6e2c16", snout: "#bf5b39", nose: "#331409" },
+                { id: "ghost", label: "ПРИЗРАК", body: "#a6b5b5", light: "#d4e0e0", dark: "#7a8c8c", leg: "#647575", legBack: "#4b5959", snout: "#8f9e9e", nose: "#262e2e" },
+                { id: "neon", label: "НЕОН", body: "#62c742", light: "#8ee66e", dark: "#439629", leg: "#357d1f", legBack: "#255914", snout: "#51ad34", nose: "#132e0a" },
+                { id: "plum", label: "СЛИВА", body: "#6b3e5e", light: "#8c577d", dark: "#4d2942", leg: "#3d1e34", legBack: "#2b1324", snout: "#59324e", nose: "#1a0a15" },
+                { id: "indigo", label: "ИНДИГО", body: "#3f51b5", light: "#6573c3", dark: "#2c387e", leg: "#232e69", legBack: "#18204d", snout: "#334296", nose: "#0d122e" },
+                { id: "coral", label: "КОРАЛЛ", body: "#ff7f6e", light: "#ffa194", dark: "#c95b4d", leg: "#b04a3d", legBack: "#8a362b", snout: "#e06d5d", nose: "#3d140f" },
+                { id: "peach", label: "ПЕРСИК", body: "#f2b28c", light: "#fad0b6", dark: "#c98b67", leg: "#b37856", legBack: "#8c5c40", snout: "#de9d78", nose: "#422718" },
+                { id: "lemon", label: "ЛИМОН", body: "#e8d245", light: "#f7e874", dark: "#b8a328", leg: "#9e8b1f", legBack: "#786914", snout: "#d1ba34", nose: "#362f07" },
+                { id: "lime", label: "ЛАЙМ", body: "#9bd649", light: "#b9eb75", dark: "#72a62b", leg: "#5f8c22", legBack: "#476917", snout: "#87bd3c", nose: "#203307" },
+                { id: "garnet", label: "ГРАНАТ", body: "#8c233a", light: "#b53f59", dark: "#631426", leg: "#520f1e", legBack: "#380914", snout: "#751b2f", nose: "#1f040a" },
+                { id: "ice", label: "ЛЁД", body: "#a3e4f5", light: "#d4f5fc", dark: "#72bdd1", leg: "#5ca6ba", legBack: "#418091", snout: "#8ad0e3", nose: "#173740" },
+                { id: "caramel", label: "КАРАМЕЛЬ", body: "#c9863c", light: "#e3a65d", dark: "#9c6324", leg: "#85521b", legBack: "#613a11", snout: "#b3742e", nose: "#2e1a05" },
+                { id: "coffee", label: "КОФЕ", body: "#4f372d", light: "#6e4e41", dark: "#36241d", leg: "#2c1c16", legBack: "#1c120e", snout: "#402b22", nose: "#120a07" },
+                { id: "silver", label: "СЕРЕБРО", body: "#9aa5b0", light: "#c2ccd6", dark: "#74808c", leg: "#616c78", legBack: "#49525c", snout: "#85919c", nose: "#22272e" },
+                { id: "copper", label: "МЕДЬ", body: "#b8734b", light: "#d6946d", dark: "#8c5231", leg: "#784426", legBack: "#593019", snout: "#a3623c", nose: "#2b1509" },
+                { id: "orchid", label: "ОРХИДЕЯ", body: "#b569a8", light: "#d48cc7", dark: "#8c4a80", leg: "#783c6e", legBack: "#592b51", snout: "#9e5792", nose: "#291025" },
+                { id: "raspberry", label: "МАЛИНА", body: "#c94270", light: "#e86894", dark: "#992b51", leg: "#822243", legBack: "#611731", snout: "#b33660", nose: "#2e0815" },
+                { id: "mint_light", label: "МЯТА СВ.", body: "#a8e6cf", light: "#cff5e7", dark: "#7bc2a8", leg: "#67ad93", legBack: "#4d8a73", snout: "#90d4bb", nose: "#1f4034" },
+                { id: "midnight", label: "ПОЛНОЧЬ", body: "#26324d", light: "#3b4c73", dark: "#172033", leg: "#121a2b", legBack: "#0c111c", snout: "#1e2940", nose: "#05080f" },
+                { id: "terracotta", label: "ТЕРРАКОТА", body: "#c45c43", light: "#de7b64", dark: "#96402b", leg: "#803421", legBack: "#5e2415", snout: "#ad4d36", nose: "#2e1008" },
+                { id: "cream", label: "КРЕМ", body: "#ede0c5", light: "#faf3e3", dark: "#c7b899", leg: "#b0a182", legBack: "#8c7e62", snout: "#d9ccb0", nose: "#423a29" }
+            ];
+
+            const ACCS = [
+                { id: "none", label: "НЕТ" },
+                { id: "glasses", label: "ОЧКИ" },
+                { id: "scarf", label: "ШАРФ КР." },
+                { id: "scarf_blue", label: "ШАРФ СИН." },
+                { id: "scarf_gold", label: "ШАРФ ЗОЛ." },
+                { id: "scarf_grn", label: "ШАРФ ЗЕЛ." },
+                { id: "bowtie", label: "БАБОЧКА" },
+                { id: "tie", label: "ГАЛСТУК" },
+                { id: "monocle", label: "МОНОКЛЬ" },
+                { id: "bandana", label: "БАНДАНА" },
+                { id: "collar", label: "ОШЕЙНИК" },
+                { id: "chain", label: "ЦЕПЬ" },
+                { id: "nerd", label: "ОЧКИ УМН." },
+                { id: "heart_glasses", label: "СЕРДЕЧКИ" },
+                { id: "mask", label: "МАСКА" },
+                { id: "blush", label: "РУМЯНЕЦ" },
+                { id: "bandana_red", label: "БАНДАНА КР." },
+                { id: "glasses_3d", label: "ОЧКИ 3D" },
+                { id: "wings", label: "КРЫЛЬЯ" },
+                { id: "cape", label: "ПЛАЩ" },
+                { id: "scarf_purp", label: "ШАРФ ФИОЛ." },
+                { id: "star_glasses", label: "ЗВЁЗДЫ" },
+                { id: "mustache", label: "УСЫ" },
+                { id: "beard", label: "БОРОДА" },
+                { id: "eyepatch", label: "ПОВЯЗКА" },
+                { id: "backpack", label: "РЮКЗАК" },
+                { id: "pendant", label: "КУЛОН" },
+                { id: "neck_bow", label: "БАНТ ШЕЯ" },
+                { id: "medal", label: "МЕДАЛЬ" },
+                { id: "snow_scarf", label: "ШАРФ СНЕГ" }
+            ];
+
+            let capyStyle = { hat: "santa", fur: "classic", acc: "scarf" };
+            try {
+                const saved = JSON.parse(localStorage.getItem("capy_style_v2"));
+                if (saved && saved.hat && saved.fur && saved.acc) capyStyle = saved;
+            } catch (e) {}
+
+            function saveStyle() {
+                try { localStorage.setItem("capy_style_v2", JSON.stringify(capyStyle)); } catch (e) {}
+            }
+
+            let bestScore = Number(localStorage.getItem("capy_best_v2") || 0);
+            bestVal.textContent = bestScore;
+
+            // =========================================================================
+            // 4. СОСТОЯНИЕ ИГРЫ
+            // =========================================================================
+            const STATE_START = "start";
+            const STATE_CUTSCENE = "cutscene";
+            const STATE_PLAYING = "playing";
+            const STATE_PAUSED = "paused";
+            const STATE_OVER = "over";
+
+            let gameState = STATE_START;
+            let stateBeforeWardrobe = STATE_START;
+            let cutsceneTimer = 0;
+            let introShown = false;
+
+            const GROUND_Y = 224;
+            let score = 0;
+            let coins = 0;
+            let speed = 2.6;
+            let frame = 0;
+            let spawnTimer = 50;
+            let coinTimer = 35;
+
+            const capy = {
+                x: 112,
+                y: GROUND_Y - 24,
+                w: 32,
+                h: 24,
+                vy: 0,
+                jumps: 0,
+                grounded: true
+            };
+
+            const mandarin = {
+                x: 26,
+                targetX: 26,
+                y: GROUND_Y - 26,
+                slowTimer: 0
+            };
+            let invulnTimer = 0;
+
+            let trees = [];
+            let coinItems = [];
+            let bananas = [];
+            let ducks = [];
+            let particles = [];
+            let floatTexts = [];
+            let powerups = [];
+            let slices = [];
+            let shieldActive = false;
+            let magnetTimer = 0;
+            let sliceTimer = 260;
+            let powerupTimer = 320;
+            let snow = [];
+            let stars = [];
+            let shakeTime = 0;
+            let combo = 0;
+            let comboTimer = 0;
+            let difficulty = "normal";
+            const DIFF_CONFIG = {
+                easy:   { baseSpeed: 2.2, maxSpeed: 4.8, spawnBase: 118, bananaCD: 150, duckCD: 200, scoreMult: 0.8 },
+                normal: { baseSpeed: 2.6, maxSpeed: 6.2, spawnBase: 100, bananaCD: 180, duckCD: 240, scoreMult: 1.0 },
+                hard:   { baseSpeed: 3.3, maxSpeed: 7.8, spawnBase: 76,  bananaCD: 220, duckCD: 300, scoreMult: 1.5 }
+            };
+
+            let bananaCD = 0;
+            let duckCD = 0;
+
+            // Маленький Санта-Клаус на санях на фоне
+            const santa = {
+                x: VW + 60,
+                y: 44,
+                speed: 0.45
+            };
+
+            for (let i = 0; i < 42; i++) {
+                snow.push({
+                    x: Math.random() * VW,
+                    y: Math.random() * VH,
+                    r: Math.random() > 0.6 ? 2 : 1,
+                    s: 0.4 + Math.random() * 0.9
+                });
+            }
+            for (let i = 0; i < 36; i++) {
+                stars.push({
+                    x: Math.random() * VW,
+                    y: Math.random() * (GROUND_Y - 50),
+                    s: Math.random() > 0.75 ? 2 : 1,
+                    p: Math.random() * 6.28
+                });
+            }
+
+            // =========================================================================
+            // 5. ОТРИСОВКА КАПИБАРЫ
+            // =========================================================================
+            function getFurObj() {
+                return FURS.find(f => f.id === capyStyle.fur) || FURS[0];
+            }
+
+            function drawCapy(targetCtx, bx, by, scale = 1, legAnim = 0) {
+                const fur = getFurObj();
+                const rect = (x, y, w, h, col) => {
+                    targetCtx.fillStyle = col;
+                    const rx = Math.floor(x * scale);
+                    const ry = Math.floor(y * scale);
+                    const rw = Math.ceil(w * scale);
+                    const rh = Math.ceil(h * scale);
+                    const r = Math.min(rw, rh) * 0.35;
+                    if (targetCtx.roundRect) {
+                        targetCtx.beginPath();
+                        targetCtx.roundRect(rx, ry, rw, rh, r);
+                        targetCtx.fill();
+                    } else {
+                        targetCtx.fillRect(rx, ry, rw, rh);
+                    }
+                };
+
+                const stride = Math.sin(legAnim) * 2.5;
+                // Задние ноги
+                rect(bx + 5, by + 18 + stride, 4, 6, fur.legBack);
+                rect(bx + 19, by + 18 - stride, 4, 6, fur.legBack);
+                // Тело
+                rect(bx + 2, by + 7, 22, 13, fur.body);
+                rect(bx + 4, by + 6, 18, 3, fur.light);
+                rect(bx + 3, by + 17, 20, 3, fur.dark);
+                // Передние ноги
+                rect(bx + 8, by + 18 - stride, 4, 6, fur.leg);
+                rect(bx + 22, by + 18 + stride, 4, 6, fur.leg);
+                // Голова и морда
+                rect(bx + 17, by + 1, 13, 12, fur.body);
+                rect(bx + 25, by + 4, 8, 9, fur.snout);
+                rect(bx + 30, by + 6, 3, 3, fur.nose);
+                // Ухо
+                rect(bx + 18, by - 1, 3, 3, fur.dark);
+                // Спокойный глаз
+                rect(bx + 23, by + 5, 3, 2, "#1c140e");
+
+                // Аксессуары
+                if (capyStyle.acc === "glasses") {
+                    rect(bx + 21, by + 4, 10, 2, "#111");
+                    rect(bx + 22, by + 6, 3, 2, "#111");
+                    rect(bx + 26, by + 6, 3, 2, "#111");
+                } else if (capyStyle.acc.startsWith("scarf") || capyStyle.acc === "snow_scarf") {
+                    const sc = capyStyle.acc === "scarf_blue" ? "#3b7ec2" : capyStyle.acc === "scarf_gold" ? "#e0a926" : capyStyle.acc === "scarf_grn" ? "#45a356" : capyStyle.acc === "scarf_purp" ? "#8c57b5" : capyStyle.acc === "snow_scarf" ? "#eaf4fc" : "#c94236";
+                    rect(bx + 16, by + 12, 10, 3, sc);
+                    rect(bx + 11, by + 13, 6, 2, sc);
+                } else if (capyStyle.acc === "bowtie") {
+                    rect(bx + 20, by + 12, 2, 3, "#e04747");
+                    rect(bx + 22, by + 13, 2, 1, "#b82525");
+                    rect(bx + 24, by + 12, 2, 3, "#e04747");
+                } else if (capyStyle.acc === "tie") {
+                    rect(bx + 21, by + 12, 3, 2, "#c93636");
+                    rect(bx + 22, by + 14, 2, 4, "#a82828");
+                } else if (capyStyle.acc === "monocle") {
+                    rect(bx + 22, by + 4, 4, 4, "#f5b942");
+                    rect(bx + 23, by + 5, 2, 2, "#8ee0f5");
+                } else if (capyStyle.acc === "bandana" || capyStyle.acc === "bandana_red") {
+                    rect(bx + 18, by + 11, 8, 3, capyStyle.acc === "bandana_red" ? "#c93838" : "#2b59c3");
+                } else if (capyStyle.acc === "collar") {
+                    rect(bx + 16, by + 12, 10, 2, "#222");
+                    rect(bx + 22, by + 14, 3, 2, "#f5b942");
+                } else if (capyStyle.acc === "chain") {
+                    rect(bx + 17, by + 12, 8, 2, "#f5c842");
+                    rect(bx + 20, by + 14, 3, 2, "#ffd966");
+                } else if (capyStyle.acc === "nerd") {
+                    rect(bx + 21, by + 4, 9, 4, "#222");
+                    rect(bx + 22, by + 5, 2, 2, "#e8f8ff");
+                    rect(bx + 26, by + 5, 2, 2, "#e8f8ff");
+                } else if (capyStyle.acc === "heart_glasses") {
+                    rect(bx + 21, by + 4, 4, 3, "#ff4d79");
+                    rect(bx + 26, by + 4, 4, 3, "#ff4d79");
+                } else if (capyStyle.acc === "mask") {
+                    rect(bx + 22, by + 6, 8, 5, "#d8f0ff");
+                } else if (capyStyle.acc === "blush") {
+                    rect(bx + 25, by + 7, 3, 2, "#f2798f");
+                } else if (capyStyle.acc === "glasses_3d") {
+                    rect(bx + 21, by + 4, 9, 4, "#fff");
+                    rect(bx + 22, by + 5, 3, 2, "#ff4757");
+                    rect(bx + 26, by + 5, 3, 2, "#38b6ff");
+                } else if (capyStyle.acc === "wings") {
+                    rect(bx + 4, by + 4, 8, 5, "#f0f7ff");
+                    rect(bx + 2, by + 6, 6, 4, "#d4e8ff");
+                } else if (capyStyle.acc === "cape") {
+                    rect(bx + 1, by + 9, 15, 6, "#c93838");
+                    rect(bx + 14, by + 10, 4, 3, "#ffd166");
+                } else if (capyStyle.acc === "star_glasses") {
+                    rect(bx + 21, by + 4, 4, 3, "#ffd166");
+                    rect(bx + 26, by + 4, 4, 3, "#ffd166");
+                } else if (capyStyle.acc === "mustache") {
+                    rect(bx + 26, by + 8, 6, 2, "#2b1c12");
+                } else if (capyStyle.acc === "beard") {
+                    rect(bx + 25, by + 9, 7, 4, "#f0f4f8");
+                } else if (capyStyle.acc === "eyepatch") {
+                    rect(bx + 21, by + 4, 7, 1, "#111");
+                    rect(bx + 22, by + 4, 4, 3, "#111");
+                } else if (capyStyle.acc === "backpack") {
+                    rect(bx + 6, by + 5, 7, 7, "#3b7ec2");
+                    rect(bx + 7, by + 6, 5, 2, "#ffd166");
+                } else if (capyStyle.acc === "pendant") {
+                    rect(bx + 20, by + 12, 4, 1, "#ffd166");
+                    rect(bx + 21, by + 13, 3, 3, "#70f5ff");
+                } else if (capyStyle.acc === "neck_bow") {
+                    rect(bx + 19, by + 12, 6, 3, "#ff6b9d");
+                } else if (capyStyle.acc === "medal") {
+                    rect(bx + 20, by + 12, 2, 4, "#c93838");
+                    rect(bx + 19, by + 15, 4, 4, "#ffd166");
+                }
+
+                // Шапки
+                if (capyStyle.hat === "santa") {
+                    rect(bx + 18, by - 2, 9, 3, "#eee");
+                    rect(bx + 19, by - 5, 6, 3, "#c94236");
+                    rect(bx + 15, by - 6, 3, 3, "#fff");
+                } else if (capyStyle.hat === "crown") {
+                    rect(bx + 19, by - 2, 9, 3, "#f5b942");
+                    rect(bx + 19, by - 5, 2, 3, "#f5b942");
+                    rect(bx + 23, by - 6, 2, 4, "#f5b942");
+                    rect(bx + 26, by - 5, 2, 3, "#f5b942");
+                } else if (capyStyle.hat === "tophat") {
+                    rect(bx + 17, by - 2, 13, 2, "#1c1c1c");
+                    rect(bx + 19, by - 9, 9, 7, "#262626");
+                    rect(bx + 19, by - 4, 9, 2, "#eb7a34");
+                } else if (capyStyle.hat === "cap_red" || capyStyle.hat === "cap_blue") {
+                    const cc = capyStyle.hat === "cap_blue" ? "#3478c9" : "#c93838";
+                    rect(bx + 19, by - 3, 9, 4, cc);
+                    rect(bx + 26, by - 1, 5, 2, cc);
+                } else if (capyStyle.hat === "beanie_org" || capyStyle.hat === "beanie_grn") {
+                    const bc = capyStyle.hat === "beanie_grn" ? "#459e50" : "#eb7a34";
+                    rect(bx + 18, by - 3, 10, 4, bc);
+                    rect(bx + 22, by - 7, 3, 2, "#f5f5f5");
+                } else if (capyStyle.hat === "viking") {
+                    rect(bx + 18, by - 3, 11, 4, "#8a8f94");
+                    rect(bx + 16, by - 6, 3, 4, "#f0ebd8");
+                    rect(bx + 28, by - 6, 3, 4, "#f0ebd8");
+                } else if (capyStyle.hat === "wizard") {
+                    rect(bx + 17, by - 2, 13, 2, "#4b388c");
+                    rect(bx + 19, by - 6, 9, 4, "#5d46ab");
+                    rect(bx + 21, by - 10, 5, 4, "#5d46ab");
+                } else if (capyStyle.hat === "cowboy") {
+                    rect(bx + 16, by - 2, 15, 2, "#6e4423");
+                    rect(bx + 19, by - 6, 9, 4, "#8c572e");
+                } else if (capyStyle.hat === "halo") {
+                    rect(bx + 19, by - 6, 9, 2, "#ffe066");
+                } else if (capyStyle.hat === "horns") {
+                    rect(bx + 19, by - 4, 2, 4, "#c93838");
+                    rect(bx + 25, by - 4, 2, 4, "#c93838");
+                } else if (capyStyle.hat === "leaf") {
+                    rect(bx + 22, by - 3, 2, 3, "#543921");
+                    rect(bx + 23, by - 5, 5, 3, "#62c742");
+                } else if (capyStyle.hat === "flower") {
+                    rect(bx + 22, by - 4, 4, 4, "#ff6b9d");
+                    rect(bx + 23, by - 3, 2, 2, "#f5d742");
+                } else if (capyStyle.hat === "headphones") {
+                    rect(bx + 18, by - 3, 11, 2, "#333");
+                    rect(bx + 17, by - 1, 3, 5, "#eb7a34");
+                    rect(bx + 27, by - 1, 3, 5, "#eb7a34");
+                } else if (capyStyle.hat === "helmet") {
+                    rect(bx + 18, by - 4, 11, 5, "#4f6e49");
+                } else if (capyStyle.hat === "party") {
+                    rect(bx + 20, by - 2, 7, 2, "#ff6b9d");
+                    rect(bx + 21, by - 5, 5, 3, "#6ba3d6");
+                    rect(bx + 22, by - 8, 3, 3, "#f5d742");
+                } else if (capyStyle.hat === "ninja") {
+                    rect(bx + 17, by + 1, 13, 3, "#222");
+                    rect(bx + 13, by + 2, 5, 2, "#c93838");
+                } else if (capyStyle.hat === "antlers") {
+                    rect(bx + 19, by - 6, 2, 6, "#6e4423");
+                    rect(bx + 25, by - 6, 2, 6, "#6e4423");
+                    rect(bx + 17, by - 5, 3, 2, "#6e4423");
+                    rect(bx + 26, by - 5, 3, 2, "#6e4423");
+                } else if (capyStyle.hat === "ice_crown") {
+                    rect(bx + 19, by - 2, 9, 3, "#70f5ff");
+                    rect(bx + 19, by - 6, 2, 4, "#a3e4f5");
+                    rect(bx + 23, by - 7, 2, 5, "#fff");
+                    rect(bx + 26, by - 6, 2, 4, "#a3e4f5");
+                } else if (capyStyle.hat === "hood") {
+                    rect(bx + 16, by - 2, 13, 5, "#3b4c73");
+                } else if (capyStyle.hat === "beret") {
+                    rect(bx + 18, by - 4, 11, 4, "#b84646");
+                    rect(bx + 22, by - 6, 2, 2, "#8c2e2e");
+                } else if (capyStyle.hat === "fez") {
+                    rect(bx + 20, by - 5, 7, 5, "#c93838");
+                    rect(bx + 26, by - 5, 2, 4, "#ffd166");
+                } else if (capyStyle.hat === "ushanka") {
+                    rect(bx + 17, by - 4, 12, 5, "#5c4a38");
+                    rect(bx + 16, by, 3, 5, "#423427");
+                } else if (capyStyle.hat === "cat_ears") {
+                    rect(bx + 18, by - 4, 3, 4, "#222");
+                    rect(bx + 25, by - 4, 3, 4, "#222");
+                    rect(bx + 19, by - 3, 1, 2, "#ff9ff3");
+                    rect(bx + 26, by - 3, 1, 2, "#ff9ff3");
+                } else if (capyStyle.hat === "cat_phones") {
+                    rect(bx + 18, by - 3, 11, 2, "#ff9ff3");
+                    rect(bx + 18, by - 6, 3, 3, "#ff9ff3");
+                    rect(bx + 25, by - 6, 3, 3, "#ff9ff3");
+                } else if (capyStyle.hat === "afro") {
+                    rect(bx + 16, by - 6, 13, 7, "#241911");
+                } else if (capyStyle.hat === "chef") {
+                    rect(bx + 19, by - 2, 9, 3, "#fff");
+                    rect(bx + 18, by - 6, 11, 4, "#f4f9fc");
+                } else if (capyStyle.hat === "pirate") {
+                    rect(bx + 16, by - 3, 14, 4, "#1c1c1c");
+                    rect(bx + 22, by - 2, 2, 2, "#fff");
+                } else if (capyStyle.hat === "tiara") {
+                    rect(bx + 19, by - 2, 9, 2, "#ff9ff3");
+                    rect(bx + 22, by - 4, 3, 2, "#fff");
+                } else if (capyStyle.hat === "hardhat") {
+                    rect(bx + 18, by - 4, 11, 5, "#f5d742");
+                    rect(bx + 17, by, 13, 2, "#d9b826");
+                } else if (capyStyle.hat === "antenna") {
+                    rect(bx + 23, by - 7, 1, 6, "#888");
+                    rect(bx + 22, by - 9, 3, 3, "#62c742");
+                } else if (capyStyle.hat === "bow_hat") {
+                    rect(bx + 19, by - 4, 4, 3, "#ff4d79");
+                    rect(bx + 24, by - 4, 4, 3, "#ff4d79");
+                    rect(bx + 22, by - 3, 3, 2, "#ffd166");
+                } else if (capyStyle.hat === "snowflake") {
+                    rect(bx + 21, by - 6, 5, 5, "#d8f0ff");
+                    rect(bx + 22, by - 5, 3, 3, "#70f5ff");
+                }
+            }
+
+            function renderPreview() {
+                pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+                drawCapy(pCtx, 4, 10, 2.8, 0);
+            }
+
+            function buildWardrobeUI() {
+                const fill = (container, items, key) => {
+                    container.innerHTML = "";
+                    items.forEach(item => {
+                        const b = document.createElement("button");
+                        b.className = "chip-btn" + (capyStyle[key] === item.id ? " active" : "");
+                        b.textContent = item.label;
+                        b.addEventListener("click", () => {
+                            capyStyle[key] = item.id;
+                            saveStyle();
+                            buildWardrobeUI();
+                            renderPreview();
+                        });
+                        container.appendChild(b);
+                    });
+                };
+                fill(hatsGrid, HATS, "hat");
+                fill(fursGrid, FURS, "fur");
+                fill(accsGrid, ACCS, "acc");
+                renderPreview();
+            }
+
+            // =========================================================================
+            // 6. ГНИЛОЙ МАНДАРИН, ЁЛКИ, БАНАНЫ И УТКИ
+            // =========================================================================
+            function drawMandarin(x, y, t, slowed) {
+                const mx = Math.floor(Number.isFinite(x) ? x : 56);
+                const my = Math.floor((Number.isFinite(y) ? y : GROUND_Y - 26) + Math.sin(t * 0.25) * 2);
+
+                ctx.save();
+                ctx.globalAlpha = 1;
+
+                // Округлая тень под мандарином
+                ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+                ctx.beginPath();
+                ctx.ellipse(mx + 13, GROUND_Y, 12, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Тёмная округлая обводка
+                ctx.fillStyle = "#120c08";
+                ctx.beginPath();
+                ctx.ellipse(mx + 13, my + 13, 14, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Яркий округлый корпус мандарина
+                ctx.fillStyle = slowed ? "#9ec94f" : "#ff6b1a";
+                ctx.beginPath();
+                ctx.ellipse(mx + 13, my + 13, 12, 11, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Блик сверху
+                ctx.fillStyle = slowed ? "#cbe889" : "#ffa84d";
+                ctx.beginPath();
+                ctx.ellipse(mx + 9, my + 7, 4, 2.5, -0.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Пятна гнили
+                ctx.fillStyle = "#4d5e2a";
+                ctx.beginPath();
+                ctx.arc(mx + 7, my + 14, 3, 0, Math.PI * 2);
+                ctx.arc(mx + 18, my + 17, 2.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Листик сверху
+                ctx.fillStyle = "#3ec94b";
+                ctx.beginPath();
+                ctx.ellipse(mx + 13, my, 4, 2.5, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#267a2e";
+                ctx.beginPath();
+                ctx.ellipse(mx + 16, my - 1, 2.5, 1.5, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Злые глаза
+                ctx.fillStyle = "#1a120b";
+                ctx.beginPath();
+                ctx.arc(mx + 14, my + 10, 2.6, 0, Math.PI * 2);
+                ctx.arc(mx + 21, my + 10, 2.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ff2e43";
+                ctx.beginPath();
+                ctx.arc(mx + 14.5, my + 10, 1.3, 0, Math.PI * 2);
+                ctx.arc(mx + 21.5, my + 10, 1.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function drawTree(tree) {
+                const x = Math.floor(tree.x);
+                const y = GROUND_Y;
+                // Ствол
+                ctx.fillStyle = "#5c3a21";
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x + 8, y - 9, 6, 9, 2);
+                else ctx.rect(x + 8, y - 9, 6, 9);
+                ctx.fill();
+
+                // Более округлые ярусы ели
+                const drawTier = (ty, w, h) => {
+                    ctx.fillStyle = "#226b3a";
+                    ctx.beginPath();
+                    if (ctx.roundRect) ctx.roundRect(x + 11 - w / 2, ty, w, h, 4);
+                    else ctx.rect(x + 11 - w / 2, ty, w, h);
+                    ctx.fill();
+                };
+                drawTier(y - 16, 22, 9);
+                drawTier(y - 24, 16, 9);
+                drawTier(y - 31, 10, 8);
+
+                // Снег
+                ctx.fillStyle = "#eaf2f8";
+                ctx.beginPath();
+                ctx.ellipse(x + 5, y - 15.5, 3, 1.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(x + 17, y - 15.5, 3, 1.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(x + 11, y - 30.5, 3.5, 1.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Круглые игрушки и гирлянда
+                ctx.fillStyle = "#ff4757";
+                ctx.beginPath();
+                ctx.arc(x + 6.5, y - 11.5, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ffd166";
+                ctx.beginPath();
+                ctx.arc(x + 14.5, y - 19, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = (Math.floor(frame / 18) % 2 === 0) ? "#70f5ff" : "#ff9ff3";
+                ctx.beginPath();
+                ctx.arc(x + 11, y - 11.5, 1.5, 0, Math.PI * 2);
+                ctx.arc(x + 8.5, y - 21.5, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function drawSanta() {
+                if (gameState !== STATE_PAUSED) {
+                    santa.x -= santa.speed;
+                    if (santa.x < -70) {
+                        santa.x = VW + 80 + Math.random() * 140;
+                        santa.y = 32 + Math.random() * 44;
+                    }
+                }
+                const sx = Math.floor(santa.x);
+                const sy = Math.floor(santa.y + Math.sin(frame * 0.05) * 3);
+
+                ctx.save();
+                ctx.globalAlpha = 0.88;
+
+                // Волшебный след из искорок за санями
+                ctx.fillStyle = "rgba(255, 230, 140, 0.55)";
+                for (let i = 1; i <= 3; i++) {
+                    ctx.beginPath();
+                    ctx.arc(sx + 34 + i * 7, sy + 6 + Math.sin(frame * 0.1 + i) * 2, 1.4 - i * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Олень впереди (летит влево)
+                ctx.fillStyle = "#9c6f44";
+                ctx.beginPath();
+                ctx.ellipse(sx, sy + 4, 6, 3.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(sx - 6, sy + 1, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                // Красный нос Рудольфа
+                ctx.fillStyle = "#ff4757";
+                ctx.beginPath();
+                ctx.arc(sx - 8.5, sy + 1.5, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+                // Поводья
+                ctx.strokeStyle = "#ffd166";
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(sx - 4, sy + 2);
+                ctx.lineTo(sx + 13, sy + 4);
+                ctx.stroke();
+
+                // Сани
+                ctx.fillStyle = "#8c3c11";
+                ctx.beginPath();
+                ctx.moveTo(sx + 11, sy + 8);
+                ctx.lineTo(sx + 29, sy + 8);
+                ctx.quadraticCurveTo(sx + 32, sy + 8, sx + 32, sy + 5);
+                ctx.strokeStyle = "#ffd166";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.fillStyle = "#c93838";
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(sx + 12, sy + 2, 17, 6, 2);
+                else ctx.rect(sx + 12, sy + 2, 17, 6);
+                ctx.fill();
+
+                // Санта-Клаус в санях
+                ctx.fillStyle = "#e04747";
+                ctx.beginPath();
+                ctx.arc(sx + 20, sy + 1, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ffe5d9";
+                ctx.beginPath();
+                ctx.arc(sx + 19.5, sy - 2.5, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.arc(sx + 18.5, sy - 1.2, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+                // Колпак
+                ctx.fillStyle = "#e04747";
+                ctx.beginPath();
+                ctx.moveTo(sx + 17.5, sy - 4);
+                ctx.lineTo(sx + 22, sy - 4);
+                ctx.lineTo(sx + 23.5, sy - 7.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.arc(sx + 23.5, sy - 7.5, 1, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function drawTree(tree) {
+                const x = Math.floor(tree.x);
+                const y = GROUND_Y;
+                // Ствол
+                ctx.fillStyle = "#5c3a21";
+                ctx.fillRect(x + 8, y - 8, 6, 8);
+                // Ветки
+                ctx.fillStyle = "#226b3a";
+                ctx.fillRect(x, y - 16, 22, 8);
+                ctx.fillRect(x + 3, y - 24, 16, 8);
+                ctx.fillRect(x + 6, y - 31, 10, 7);
+                // Снег
+                ctx.fillStyle = "#eaf2f8";
+                ctx.fillRect(x + 2, y - 17, 5, 2);
+                ctx.fillRect(x + 15, y - 17, 5, 2);
+                ctx.fillRect(x + 8, y - 32, 6, 2);
+                // Игрушки
+                ctx.fillStyle = "#ff4757";
+                ctx.fillRect(x + 5, y - 13, 3, 3);
+                ctx.fillStyle = "#ffd166";
+                ctx.fillRect(x + 13, y - 20, 3, 3);
+                // Мигающая гирлянда
+                ctx.fillStyle = (Math.floor(frame / 18) % 2 === 0) ? "#70f5ff" : "#ff9ff3";
+                ctx.fillRect(x + 10, y - 12, 2, 2);
+                ctx.fillRect(x + 7, y - 22, 2, 2);
+            }
+
+            function addFloatText(x, y, text, color = "#ffd166") {
+                floatTexts.push({ x, y, text, color, life: 42 });
+            }
+
+            function spawnParticles(x, y, color, count = 14) {
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x, y,
+                        vx: (Math.random() - 0.5) * 5,
+                        vy: -Math.random() * 4 - 1,
+                        life: 25 + Math.random() * 20,
+                        color,
+                        s: Math.random() > 0.5 ? 3 : 2
+                    });
+                }
+            }
+
+            // =========================================================================
+            // 7. УПРАВЛЕНИЕ И СПОСОБНОСТИ
+            // =========================================================================
+            function doJump() {
+                if (gameState !== STATE_PLAYING) return;
+                initAudio();
+                if (capy.grounded) {
+                    capy.vy = -7.6;
+                    capy.jumps = 1;
+                    capy.grounded = false;
+                    sfxJump();
+                    vibrate(15);
+                }
+            }
+
+            function throwBanana() {
+                if (gameState !== STATE_PLAYING || bananaCD > 0) return;
+                initAudio();
+                bananas.push({ x: capy.x - 4, y: capy.y + 12, vx: -2.2, vy: -2.5 });
+                bananaCD = DIFF_CONFIG[difficulty].bananaCD;
+                tone(400, 260, 0.08, "triangle", 0.07);
+                vibrate(20);
+            }
+
+            function throwDuck() {
+                if (gameState !== STATE_PLAYING || duckCD > 0) return;
+                initAudio();
+                ducks.push({ x: capy.x + 28, y: capy.y + 6, vx: 5.5, vy: -1.8 });
+                duckCD = DIFF_CONFIG[difficulty].duckCD;
+                tone(550, 420, 0.09, "square", 0.06);
+                vibrate(20);
+            }
+
+            function startCutscene() {
+                gameState = STATE_CUTSCENE;
+                cutsceneTimer = 0;
+                startOverlay.classList.add("hidden");
+                gameOverOverlay.classList.add("hidden");
+                abilitiesBar.classList.add("hidden");
+                cutsceneCaption.classList.remove("hidden");
+                skipCutsceneBtn.classList.remove("hidden");
+            }
+
+            function startGame() {
+                initAudio();
+                gameState = STATE_PLAYING;
+                const cfg = DIFF_CONFIG[difficulty];
+                score = 0;
+                coins = 0;
+                combo = 0;
+                comboTimer = 0;
+                shakeTime = 0;
+                speed = cfg.baseSpeed;
+                spawnTimer = 60;
+                coinTimer = 35;
+                trees = [];
+                coinItems = [];
+                bananas = [];
+                ducks = [];
+                particles = [];
+                floatTexts = [];
+                powerups = [];
+                slices = [];
+                shieldActive = false;
+                magnetTimer = 0;
+                sliceTimer = 240;
+                powerupTimer = 280;
+                bananaCD = 0;
+                duckCD = 0;
+                capy.y = GROUND_Y - capy.h;
+                capy.vy = 0;
+                capy.jumps = 0;
+                capy.grounded = true;
+                mandarin.x = 26;
+                mandarin.targetX = 26;
+                mandarin.slowTimer = 0;
+                invulnTimer = 0;
+
+                startOverlay.classList.add("hidden");
+                gameOverOverlay.classList.add("hidden");
+                wardrobeOverlay.classList.add("hidden");
+                cutsceneCaption.classList.add("hidden");
+                skipCutsceneBtn.classList.add("hidden");
+                abilitiesBar.classList.remove("hidden");
+            }
+
+            document.querySelectorAll(".diff-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    difficulty = btn.dataset.diff;
+                    document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                });
+            });
+
+            function openWardrobe(fromState) {
+                initAudio();
+                stateBeforeWardrobe = fromState;
+                if (fromState === STATE_PLAYING) {
+                    gameState = STATE_PAUSED;
+                    abilitiesBar.classList.add("hidden");
+                    resumeGameBtn.style.display = "inline-block";
+                } else {
+                    resumeGameBtn.style.display = "none";
+                }
+                buildWardrobeUI();
+                startOverlay.classList.add("hidden");
+                gameOverOverlay.classList.add("hidden");
+                wardrobeOverlay.classList.remove("hidden");
+            }
+
+            function closeWardrobe() {
+                wardrobeOverlay.classList.add("hidden");
+                if (stateBeforeWardrobe === STATE_PLAYING) {
+                    gameState = STATE_PLAYING;
+                    abilitiesBar.classList.remove("hidden");
+                } else if (stateBeforeWardrobe === STATE_OVER) {
+                    gameOverOverlay.classList.remove("hidden");
+                } else {
+                    startOverlay.classList.remove("hidden");
+                }
+            }
+
+            startBtn.addEventListener("click", () => {
+                if (!introShown) {
+                    introShown = true;
+                    startCutscene();
+                } else {
+                    startGame();
+                }
+            });
+            replayIntroBtn.addEventListener("click", () => startCutscene());
+            skipCutsceneBtn.addEventListener("click", () => startGame());
+            restartBtn.addEventListener("click", () => startGame());
+            styleBtn.addEventListener("click", () => openWardrobe(STATE_START));
+            overStyleBtn.addEventListener("click", () => openWardrobe(STATE_OVER));
+            closeWardrobeBtn.addEventListener("click", closeWardrobe);
+            resumeGameBtn.addEventListener("click", closeWardrobe);
+            menuBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (gameState === STATE_CUTSCENE) return;
+                if (!wardrobeOverlay.classList.contains("hidden")) closeWardrobe();
+                else openWardrobe(gameState);
+            });
+            bananaBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); throwBanana(); });
+            duckBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); throwDuck(); });
+            jumpBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); doJump(); });
+
+            canvas.addEventListener("pointerdown", () => {
+                if (gameState === STATE_PLAYING) doJump();
+            });
+
+            window.addEventListener("keydown", (e) => {
+                if (e.code === "Space" || e.code === "ArrowUp") {
+                    e.preventDefault();
+                    if (gameState === STATE_PLAYING) doJump();
+                } else if (e.code === "KeyE") {
+                    throwBanana();
+                } else if (e.code === "KeyQ") {
+                    throwDuck();
+                }
+            });
+
+            // =========================================================================
+            // 8. ОБНОВЛЕНИЕ И ОТРИСОВКА
+            // =========================================================================
+            function drawBackground() {
+                // Ночное зимнее небо
+                const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+                grad.addColorStop(0, "#151c26");
+                grad.addColorStop(1, "#2a3b4f");
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, VW, GROUND_Y);
+
+                // Округлая луна
+                ctx.fillStyle = "#fff1c1";
+                ctx.beginPath();
+                ctx.arc(401, 39, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#1a2431";
+                ctx.beginPath();
+                ctx.arc(406, 36, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Маленький Санта-Клаус на санях на фоне
+                drawSanta();
+
+                // Далёкие холмы и силуэты елей
+                ctx.fillStyle = "#223040";
+                ctx.fillRect(0, GROUND_Y - 34, VW, 34);
+                ctx.fillStyle = "#1a2736";
+                const forestShift = Math.floor((frame * speed * 0.25) % 48);
+                for (let fx = -48; fx < VW + 48; fx += 48) {
+                    const bx = fx - forestShift;
+                    ctx.fillRect(bx + 10, GROUND_Y - 46, 10, 14);
+                    ctx.fillRect(bx + 13, GROUND_Y - 54, 4, 8);
+                    ctx.fillRect(bx + 30, GROUND_Y - 40, 12, 10);
+                }
+
+                // Земля и снег с узором
+                ctx.fillStyle = "#dbe7f0";
+                ctx.fillRect(0, GROUND_Y, VW, 10);
+                ctx.fillStyle = "#f4f9fc";
+                const groundShift = Math.floor((frame * (gameState === STATE_PLAYING ? speed : 0.6)) % 32);
+                for (let gx = -32; gx < VW + 32; gx += 32) {
+                    ctx.fillRect(gx - groundShift, GROUND_Y, 14, 2);
+                }
+                ctx.fillStyle = "#34414f";
+                ctx.fillRect(0, GROUND_Y + 10, VW, VH - GROUND_Y - 10);
+
+                // Снег
+                ctx.fillStyle = "#ffffff";
+                snow.forEach(s => {
+                    if (gameState !== STATE_PAUSED) {
+                        s.x -= s.s * 0.7;
+                        s.y += s.s;
+                        if (s.y > GROUND_Y) { s.y = -4; s.x = Math.random() * VW; }
+                        if (s.x < 0) s.x = VW;
+                    }
+                    ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.r, s.r);
+                });
+            }
+
+            function updateAbilitiesUI() {
+                if (bananaCD > 0) {
+                    bananaBtn.classList.add("cooldown");
+                    bananaBtn.textContent = `🍌 ${Math.ceil(bananaCD / 60)}с`;
+                } else {
+                    bananaBtn.classList.remove("cooldown");
+                    bananaBtn.textContent = "🍌 КОЖУРА";
+                }
+                if (duckCD > 0) {
+                    duckBtn.classList.add("cooldown");
+                    duckBtn.textContent = `🦆 ${Math.ceil(duckCD / 60)}с`;
+                } else {
+                    duckBtn.classList.remove("cooldown");
+                    duckBtn.textContent = "🦆 УТКА";
+                }
+            }
+
+            function gameOver() {
+                gameState = STATE_OVER;
+                sfxHit();
+                vibrate([80, 40, 120]);
+                abilitiesBar.classList.add("hidden");
+                const finalScore = Math.floor(score);
+                if (finalScore > bestScore) {
+                    bestScore = finalScore;
+                    bestVal.textContent = bestScore;
+                    try { localStorage.setItem("capy_best_v2", String(bestScore)); } catch (e) {}
+                }
+                overStats.textContent = `ОЧКИ: ${finalScore} | МОНЕТЫ: ${coins}`;
+                gameOverOverlay.classList.remove("hidden");
+            }
+
+            function loop() {
+                frame++;
+                ctx.save();
+                if (shakeTime > 0) {
+                    shakeTime--;
+                    ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+                }
+                drawBackground();
+
+                if (gameState === STATE_CUTSCENE) {
+                    cutsceneTimer++;
+                    if (cutsceneTimer < 160) {
+                        cutsceneCaption.textContent = "Капибара спокойно нашла и съела последний новогодний мандарин...";
+                        drawCapy(ctx, 190, GROUND_Y - 24, 1, 0);
+                        drawMandarin(80, GROUND_Y - 26, frame, false);
+                    } else if (cutsceneTimer < 300) {
+                        cutsceneCaption.textContent = "Но это был брат Гнилого Мандарина! Он в ярости!";
+                        drawCapy(ctx, 190, GROUND_Y - 24, 1, 0);
+                        drawMandarin(120, GROUND_Y - 26, frame * 2, false);
+                    } else {
+                        startGame();
+                    }
+                    ctx.restore();
+                    requestAnimationFrame(loop);
+                    return;
+                }
+
+                if (gameState === STATE_PLAYING) {
+                    const cfg = DIFF_CONFIG[difficulty];
+                    score += 0.15 * cfg.scoreMult;
+                    speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + score * 0.004);
+                    if (bananaCD > 0) bananaCD--;
+                    if (duckCD > 0) duckCD--;
+                    if (invulnTimer > 0) invulnTimer--;
+                    if (comboTimer > 0) {
+                        comboTimer--;
+                        if (comboTimer === 0) combo = 0;
+                    }
+                    updateAbilitiesUI();
+
+                    // Физика капибары
+                    capy.vy += 0.38;
+                    capy.y += capy.vy;
+                    if (capy.y >= GROUND_Y - capy.h) {
+                        capy.y = GROUND_Y - capy.h;
+                        capy.vy = 0;
+                        capy.jumps = 0;
+                        capy.grounded = true;
+                    }
+
+                    // Позиция мандарина (при ошибках он ближе, со временем снова отстаёт)
+                    if (mandarin.slowTimer > 0) {
+                        mandarin.slowTimer--;
+                        mandarin.x = Math.max(12, mandarin.x - 0.5);
+                        mandarin.targetX = Math.max(26, mandarin.targetX - 0.2);
+                    } else {
+                        if (mandarin.targetX > 26) mandarin.targetX -= 0.03;
+                        mandarin.x += (mandarin.targetX - mandarin.x) * 0.05;
+                    }
+
+                    // Спавн ёлок
+                    spawnTimer--;
+                    if (spawnTimer <= 0) {
+                        trees.push({ x: VW + 20, w: 22, h: 31 });
+                        spawnTimer = Math.max(40, cfg.spawnBase - speed * 7) + Math.random() * 32;
+                    }
+
+                    // Спавн монет (15% шанс золотой монеты x3)
+                    coinTimer--;
+                    if (coinTimer <= 0) {
+                        coinItems.push({ x: VW + 15, y: GROUND_Y - 22 - Math.random() * 48, lucky: Math.random() < 0.15 });
+                        coinTimer = 38 + Math.random() * 28;
+                    }
+
+                    // Спавн пауэр-апов (щит или магнит)
+                    powerupTimer--;
+                    if (powerupTimer <= 0) {
+                        powerups.push({
+                            x: VW + 20,
+                            y: GROUND_Y - 34 - Math.random() * 28,
+                            type: Math.random() < 0.5 ? "shield" : "magnet"
+                        });
+                        powerupTimer = 360 + Math.random() * 200;
+                    }
+
+                    // Атака мандарина: бросок гнилой дольки
+                    if (mandarin.slowTimer <= 0) {
+                        sliceTimer--;
+                        if (sliceTimer <= 0) {
+                            slices.push({ x: mandarin.x + 22, y: GROUND_Y - 18, vx: speed + 2.4 });
+                            tone(320, 140, 0.14, "sawtooth", 0.08);
+                            addFloatText(mandarin.x + 6, mandarin.y - 12, "!", "#ff4757");
+                            sliceTimer = Math.max(150, 290 - score * 0.15) + Math.random() * 80;
+                        }
+                    }
+
+                    if (magnetTimer > 0) magnetTimer--;
+
+                    // Ёлки
+                    for (let i = trees.length - 1; i >= 0; i--) {
+                        const t = trees[i];
+                        t.x -= speed;
+                        if (t.x < -30) { trees.splice(i, 1); continue; }
+                        // Столкновение с капибарой
+                        if (invulnTimer <= 0 && capy.x + 24 > t.x + 4 && capy.x + 6 < t.x + 18 && capy.y + 22 > GROUND_Y - 26) {
+                            if (shieldActive) {
+                                shieldActive = false;
+                                shakeTime = 10;
+                                vibrate(40);
+                                sfxQuack();
+                                spawnParticles(t.x + 11, GROUND_Y - 16, "#70f5ff", 16);
+                                addFloatText(capy.x, capy.y - 10, "ЩИТ!", "#70f5ff");
+                                trees.splice(i, 1);
+                            } else {
+                                invulnTimer = 70;
+                                shakeTime = 10;
+                                vibrate(60);
+                                sfxHit();
+                                spawnParticles(t.x + 11, GROUND_Y - 16, "#ff6b6b", 12);
+                                trees.splice(i, 1);
+                                mandarin.targetX += 38;
+                                mandarin.x = Math.min(capy.x - 10, mandarin.x + 24);
+                                addFloatText(capy.x, capy.y - 14, "ОЙ! БЛИЖЕ!", "#ff6b6b");
+                                if (mandarin.targetX >= capy.x - 18) {
+                                    gameOver();
+                                }
+                            }
+                        }
+                    }
+
+                    // Гнилые дольки от мандарина
+                    for (let i = slices.length - 1; i >= 0; i--) {
+                        const sl = slices[i];
+                        sl.x += sl.vx;
+                        if (sl.x > VW + 30) { slices.splice(i, 1); continue; }
+                        if (invulnTimer <= 0 && capy.x + 24 > sl.x && capy.x + 4 < sl.x + 14 && capy.y + 22 > sl.y && capy.y < sl.y + 10) {
+                            if (shieldActive) {
+                                shieldActive = false;
+                                shakeTime = 8;
+                                spawnParticles(sl.x, sl.y, "#70f5ff", 12);
+                                addFloatText(capy.x, capy.y - 10, "БЛОК!", "#70f5ff");
+                                slices.splice(i, 1);
+                            } else {
+                                invulnTimer = 70;
+                                shakeTime = 8;
+                                vibrate(50);
+                                sfxHit();
+                                spawnParticles(sl.x, sl.y, "#9ec94f", 10);
+                                slices.splice(i, 1);
+                                mandarin.targetX += 38;
+                                mandarin.x = Math.min(capy.x - 10, mandarin.x + 24);
+                                addFloatText(capy.x, capy.y - 14, "ОЙ! БЛИЖЕ!", "#ff6b6b");
+                                if (mandarin.targetX >= capy.x - 18) {
+                                    gameOver();
+                                }
+                            }
+                        }
+                    }
+
+                    // Пауэр-апы (щит и магнит)
+                    for (let i = powerups.length - 1; i >= 0; i--) {
+                        const pw = powerups[i];
+                        pw.x -= speed;
+                        if (pw.x < -20) { powerups.splice(i, 1); continue; }
+                        if (capy.x + 28 > pw.x && capy.x < pw.x + 16 && capy.y + 24 > pw.y && capy.y < pw.y + 16) {
+                            if (pw.type === "shield") {
+                                shieldActive = true;
+                                addFloatText(pw.x, pw.y - 8, "ЩИТ!", "#70f5ff");
+                                spawnParticles(pw.x + 8, pw.y + 8, "#70f5ff", 14);
+                            } else {
+                                magnetTimer = 360;
+                                addFloatText(pw.x, pw.y - 8, "МАГНИТ!", "#ff9ff3");
+                                spawnParticles(pw.x + 8, pw.y + 8, "#ff9ff3", 14);
+                            }
+                            tone(660, 1180, 0.16, "triangle", 0.09);
+                            vibrate(25);
+                            powerups.splice(i, 1);
+                        }
+                    }
+
+                    // Монеты
+                    for (let i = coinItems.length - 1; i >= 0; i--) {
+                        const c = coinItems[i];
+                        c.x -= speed;
+                        if (magnetTimer > 0 && Math.abs(c.x - capy.x) < 130) {
+                            c.x += (capy.x + 16 - c.x) * 0.14;
+                            c.y += (capy.y + 12 - c.y) * 0.14;
+                        }
+                        if (c.x < -15) { coinItems.splice(i, 1); continue; }
+                        if (capy.x + 28 > c.x && capy.x < c.x + 12 && capy.y + 24 > c.y && capy.y < c.y + 12) {
+                            combo++;
+                            comboTimer = 140;
+                            const val = c.lucky ? 3 : 1;
+                            const fever = combo >= 5 ? 2 : 1;
+                            const pts = (c.lucky ? 30 : 10 + Math.min(combo * 2, 10)) * fever;
+                            coins += val;
+                            score += pts;
+                            sfxCoin();
+                            spawnParticles(c.x + 4, c.y + 4, c.lucky ? "#ff9f43" : "#ffd166", c.lucky ? 12 : 6);
+                            addFloatText(c.x, c.y - 6, c.lucky ? `+${pts} ★x3` : (fever === 2 ? `+${pts} 🔥` : `+${pts}`), c.lucky ? "#ff9f43" : "#ffd166");
+                            coinItems.splice(i, 1);
+                        }
+                    }
+
+                    // Бананы
+                    for (let i = bananas.length - 1; i >= 0; i--) {
+                        const b = bananas[i];
+                        b.x += b.vx;
+                        b.vy += 0.25;
+                        b.y += b.vy;
+                        if (b.y >= GROUND_Y - 6) {
+                            b.y = GROUND_Y - 6;
+                            b.vy = 0;
+                            b.vx = -speed; // Кожура едет по земле прямо под ноги мандарину
+                        }
+                        if (b.x < mandarin.x + 28 && b.x + 12 > mandarin.x - 4 && b.y >= GROUND_Y - 26) {
+                            mandarin.slowTimer = 150;
+                            mandarin.targetX = Math.max(26, mandarin.targetX - 32);
+                            mandarin.x = Math.max(12, mandarin.x - 18);
+                            sfxSlip();
+                            spawnParticles(b.x, b.y, "#ffe066", 10);
+                            addFloatText(mandarin.x, mandarin.y - 8, "ПОСКОЛЬЗНУЛСЯ!", "#9ec94f");
+                            bananas.splice(i, 1);
+                            continue;
+                        }
+                        if (b.x < -20) bananas.splice(i, 1);
+                    }
+
+                    // Утки-гранаты
+                    for (let i = ducks.length - 1; i >= 0; i--) {
+                        const d = ducks[i];
+                        d.x += d.vx;
+                        d.vy += 0.12;
+                        d.y += d.vy;
+                        let hit = false;
+                        for (let j = trees.length - 1; j >= 0; j--) {
+                            const t = trees[j];
+                            if (d.x + 10 > t.x && d.x < t.x + 24 && d.y + 10 > GROUND_Y - 34) {
+                                sfxQuack();
+                                shakeTime = 12;
+                                vibrate(45);
+                                spawnParticles(t.x + 11, GROUND_Y - 16, "#2ecc71", 18);
+                                spawnParticles(t.x + 11, GROUND_Y - 16, "#ffd166", 10);
+                                addFloatText(t.x, GROUND_Y - 36, "БУМ! +25", "#ff6b6b");
+                                trees.splice(j, 1);
+                                score += 25;
+                                hit = true;
+                                break;
+                            }
+                        }
+                        if (hit || d.x > VW + 20 || d.y > GROUND_Y + 10) ducks.splice(i, 1);
+                    }
+
+                    scoreVal.textContent = Math.floor(score);
+                    coinsVal.textContent = coins;
+                }
+
+                // Отрисовка объектов
+                trees.forEach(drawTree);
+                powerups.forEach(pw => {
+                    const bob = Math.sin(frame * 0.1) * 3;
+                    ctx.fillStyle = pw.type === "shield" ? "#70f5ff" : "#ff9ff3";
+                    ctx.beginPath();
+                    ctx.arc(Math.floor(pw.x + 7), Math.floor(pw.y + bob + 7), 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#18222d";
+                    ctx.beginPath();
+                    ctx.arc(Math.floor(pw.x + 7), Math.floor(pw.y + bob + 7), 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "7px 'Press Start 2P', monospace";
+                    ctx.fillText(pw.type === "shield" ? "S" : "M", Math.floor(pw.x + 4), Math.floor(pw.y + bob + 10));
+                });
+                slices.forEach(sl => {
+                    ctx.fillStyle = "#9ec94f";
+                    ctx.beginPath();
+                    ctx.ellipse(Math.floor(sl.x + 7), Math.floor(sl.y + 4), 7, 4.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#ff6b1a";
+                    ctx.beginPath();
+                    ctx.ellipse(Math.floor(sl.x + 7), Math.floor(sl.y + 4), 5, 2.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                coinItems.forEach(c => {
+                    ctx.fillStyle = c.lucky ? "#ff9f43" : "#ffd166";
+                    ctx.beginPath();
+                    ctx.arc(Math.floor(c.x + 4), Math.floor(c.y + 4), c.lucky ? 5.5 : 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = c.lucky ? "#fff" : "#fff3b0";
+                    ctx.beginPath();
+                    ctx.arc(Math.floor(c.x + 2.8), Math.floor(c.y + 2.8), 1.6, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                bananas.forEach(b => {
+                    ctx.strokeStyle = "#ffe066";
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.arc(Math.floor(b.x + 5), Math.floor(b.y + 1), 5, 0.2, Math.PI - 0.2);
+                    ctx.stroke();
+                });
+                ducks.forEach(d => {
+                    ctx.fillStyle = "#ffd166";
+                    ctx.beginPath();
+                    ctx.ellipse(Math.floor(d.x + 5), Math.floor(d.y + 4), 5.5, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#eb7a34";
+                    ctx.beginPath();
+                    ctx.ellipse(Math.floor(d.x + 10.5), Math.floor(d.y + 4), 2.5, 1.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                slices.forEach(sl => {
+                    ctx.fillStyle = "#9ec94f";
+                    ctx.fillRect(Math.floor(sl.x), Math.floor(sl.y), 14, 8);
+                    ctx.fillStyle = "#ff6b1a";
+                    ctx.fillRect(Math.floor(sl.x + 2), Math.floor(sl.y + 2), 10, 4);
+                });
+                coinItems.forEach(c => {
+                    ctx.fillStyle = c.lucky ? "#ff9f43" : "#ffd166";
+                    ctx.fillRect(Math.floor(c.x), Math.floor(c.y), 8, 8);
+                    ctx.fillStyle = c.lucky ? "#fff" : "#fff3b0";
+                    ctx.fillRect(Math.floor(c.x + 2), Math.floor(c.y + 2), 3, 3);
+                });
+                bananas.forEach(b => {
+                    ctx.fillStyle = "#ffe066";
+                    ctx.fillRect(Math.floor(b.x), Math.floor(b.y), 10, 5);
+                });
+                ducks.forEach(d => {
+                    ctx.fillStyle = "#ffd166";
+                    ctx.fillRect(Math.floor(d.x), Math.floor(d.y), 10, 8);
+                    ctx.fillStyle = "#eb7a34";
+                    ctx.fillRect(Math.floor(d.x + 9), Math.floor(d.y + 3), 4, 2);
+                });
+
+                drawMandarin(Math.floor(mandarin.x), mandarin.y, frame, mandarin.slowTimer > 0);
+                // Аура комбо / щита / магнита вокруг капибары
+                if (shieldActive) {
+                    ctx.strokeStyle = "#70f5ff";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(capy.x + 16, capy.y + 12, 20, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (combo >= 5) {
+                    ctx.strokeStyle = "rgba(255, 209, 102, 0.75)";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(capy.x + 16, capy.y + 12, 18 + Math.sin(frame * 0.2) * 2, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                if (magnetTimer > 0) {
+                    ctx.strokeStyle = "rgba(255, 159, 243, 0.45)";
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(capy.x + 16, capy.y + 12, 26 + (frame % 12), 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                if (invulnTimer <= 0 || Math.floor(invulnTimer / 6) % 2 === 0) {
+                    drawCapy(ctx, capy.x, capy.y, 1, gameState === STATE_PLAYING ? frame * 0.25 : 0);
+                }
+
+                // Частицы
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.18;
+                    p.life--;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.s, p.s);
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                // Всплывающие надписи
+                ctx.font = "8px 'Press Start 2P', monospace";
+                for (let i = floatTexts.length - 1; i >= 0; i--) {
+                    const ft = floatTexts[i];
+                    ft.y -= 0.55;
+                    ft.life--;
+                    ctx.globalAlpha = Math.max(0, ft.life / 42);
+                    ctx.fillStyle = ft.color;
+                    ctx.fillText(ft.text, Math.floor(ft.x), Math.floor(ft.y));
+                    ctx.globalAlpha = 1;
+                    if (ft.life <= 0) floatTexts.splice(i, 1);
+                }
+
+                ctx.restore();
+                requestAnimationFrame(loop);
+            }
+
+            renderPreview();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
