@@ -39,6 +39,25 @@ jobs:
 
       - name: Собрать Debug APK
         run: |
+          mkdir -p ~/.gradle
+          cat << 'EOF' > ~/.gradle/init.gradle
+          allprojects {
+              repositories {
+                  all { ArtifactRepository repo ->
+                      if (repo instanceof MavenArtifactRepository) {
+                          def url = repo.url.toString()
+                          if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
+                              repo.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
